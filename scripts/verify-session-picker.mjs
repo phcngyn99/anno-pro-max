@@ -195,6 +195,14 @@ function rowNames(root, findAll) {
   });
 }
 
+function rowIcons(root, findAll) {
+  return findAll(root, (n) => n.className === "session-row").map((row) => {
+    const item = row.children.find((c) => c.className === "session-item");
+    const inner = item.children.find((c) => c.className === "row");
+    return inner.children.find((c) => c.className === "session-icon").text;
+  });
+}
+
 const viewState = {
   fetchingSessions: false,
   fetchingSessionsStarted: true,
@@ -214,7 +222,7 @@ const viewPicker = scope.createSessionPicker({
   h,
   icon: (name) => ({ icon: name }),
   panelHeaderNode: () => h("div", { className: "panel-header" }),
-  sessionIcon: (id) => `ic:${id}`,
+  sessionAvatars: scope.sessionAvatars,
   formatRelative: () => "rel",
   sendPanelMessage: async () => ({ ok: true, sessions: viewState.sessions, context: null }),
   render: () => {},
@@ -267,6 +275,11 @@ assert.equal(twoHead.children.find((c) => c.className === "picker-section-chev")
 
 assert.deepEqual(rowNames(root, findAll), ["b", "c"],
   "collapsed section contributes zero rows; open and catch-all sections render their rows");
+const renderedIcons = rowIcons(root, findAll);
+assert.equal(renderedIcons.length, 2);
+assert.equal(new Set(renderedIcons).size, renderedIcons.length,
+  "rendered avatars are unique across the grouped list");
+assert.notEqual(renderedIcons[0], undefined);
 const listNode = findAll(root, (n) => n.className === "list")[0];
 assert.deepEqual(listNode.children.map((c) => c.className),
   ["picker-section-head", "session-row", "picker-section-head", "picker-section-head", "session-row"],
@@ -282,6 +295,9 @@ assert.equal(reopenedOne.attributes["aria-expanded"], "true",
   "re-render reflects the flipped section");
 assert.deepEqual(rowNames(reopened, findAll), ["b", "a", "c"],
   "all sections render rows once open, running and newest first");
+const reopenedIcons = rowIcons(reopened, findAll);
+assert.equal(new Set(reopenedIcons).size, reopenedIcons.length,
+  "avatars stay unique when all sections are open");
 const reopenedTwo = findAll(reopened, (n) => n.className === "picker-section-head")
   .find((head) => head.children.some((c) => isSectionLabel(c) && c.text === "two"));
 reopenedTwo.click();
