@@ -81,4 +81,20 @@ assert.deepEqual(sessions.map((item) => item.id), snapshot);
 assert.equal(scope.projectNameFor("/work/leather-nesting/"), "leather-nesting");
 assert.equal(scope.projectNameFor(""), "Unknown project");
 
+const avatarIds = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l",
+  "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
+  "aa", "ab", "ac", "ad"];
+const avatars = scope.sessionAvatars(avatarIds);
+assert.equal(avatars.length, avatarIds.length);
+assert.equal(new Set(avatars).size, avatars.length, "no duplicate avatars within the list");
+const again = scope.sessionAvatars(avatarIds);
+assert.deepEqual(JSON.parse(JSON.stringify(again)), JSON.parse(JSON.stringify(avatars)), "deterministic for the same order");
+const grown = scope.sessionAvatars(avatarIds.concat(["ae"]));
+assert.equal(grown.length, avatarIds.length + 1);
+assert.deepEqual(JSON.parse(JSON.stringify(grown.slice(0, avatarIds.length))), JSON.parse(JSON.stringify(avatars)), "earlier rows keep their avatars when the list grows");
+assert.equal(new Set(grown.slice(0, avatarIds.length)).size, avatarIds.length, "uniqueness holds within the pool as the list grows");
+assert.deepEqual(JSON.parse(JSON.stringify(scope.sessionAvatars([]))), []);
+assert.deepEqual(JSON.parse(JSON.stringify(scope.sessionAvatars(null))), []);
+assert.deepEqual(JSON.parse(JSON.stringify(scope.sessionAvatars(["solo"]))).length, 1);
+
 process.stdout.write("Panel formatter contracts passed\n");
