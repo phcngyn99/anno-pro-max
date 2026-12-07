@@ -59,7 +59,10 @@ export default {
       httpError,
       log,
       getActiveSessionId: () => activeSessionID,
-      clearActiveSession: () => { activeSessionID = undefined }
+      clearActiveSession: () => { activeSessionID = undefined },
+      discoverSessions: typeof ctx.session?.list === "function"
+        ? async () => ctx.session.list({ order: "desc", limit: MAX_SESSIONS })
+        : undefined
     })
     const { sessions, remember, forget, refreshSession, revalidateSessions, ensureTargetSession, persistSessions } = sessionService
     await sessionService.initialize()

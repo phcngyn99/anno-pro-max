@@ -9,7 +9,8 @@ export function createSessionService({
   httpError,
   log,
   getActiveSessionId,
-  clearActiveSession
+  clearActiveSession,
+  discoverSessions
 }) {
   const sessions = new Map();
   let sessionWrite = Promise.resolve();
@@ -32,14 +33,36 @@ export function createSessionService({
     return sessionWrite;
   }
 
+  async function discover() {
+    if (typeof discoverSessions !== "function") return false;
+    try {
+      const payload = await discoverSessions();
+      const list = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : [];
+      let found = false;
+      for (const item of Array.isArray(list) ? list : []) {
+        if (item && typeof item.id === "string" && !item.parentID && !sessions.has(item.id)) {
+          remember(item);
+          found = true;
+        }
+      }
+      if (found) await persistSessions();
+      return found;
+    } catch (error) {
+      await log(`session discovery failed: ${String(error)}`);
+      return false;
+    }
+  }
+
   async function initialize() {
     const cachedSessions = await storage.get("sessions");
-    if (!Array.isArray(cachedSessions)) return;
-    for (const item of cachedSessions) {
-      if (item && typeof item.id === "string" && !item.id.startsWith("v2-plugin:"))
-        sessions.set(item.id, item);
+    if (Array.isArray(cachedSessions)) {
+      for (const item of cachedSessions) {
+        if (item && typeof item.id === "string" && !item.id.startsWith("v2-plugin:"))
+          sessions.set(item.id, item);
+      }
+      trimSessions();
     }
-    trimSessions();
+    await discover();
   }
 
   function remember(info) {
@@ -47,7 +70,7 @@ export function createSessionService({
     sessions.set(info.id, {
       id: info.id,
       title: info.title || `Session ${String(info.id).slice(0, 8)}`,
-      directory: info.location?.directory || directory,
+      directory: info.location?.directory || info.directory || directory,
       status: "open",
       updatedAt: info.time?.updated || info.time?.created || Date.now()
     });
@@ -73,6 +96,7 @@ export function createSessionService({
   }
 
   async function revalidateSessions() {
+    await discover();
     const ids = [...sessions.keys()];
     if (!ids.length) return;
     let changed = false;

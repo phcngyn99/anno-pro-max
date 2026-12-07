@@ -76,4 +76,75 @@ assert.equal(service.sessions.has("oldest"), false);
 await service.waitForWrites();
 assert.deepEqual(new Set(stored.map((session) => session.id)), new Set(service.sessions.keys()));
 
+const discoveredList = [
+  { id: "main", title: "main", directory: "/leather-nesting", time: { updated: 100 } },
+  { id: "main-child", parentID: "main", title: "hidden sub", directory: "/leather-nesting" },
+  { id: null, title: "malformed" }
+];
+let discoveryCalls = 0;
+let discoveryError = null;
+let discoveryPayload = { data: discoveredList };
+const discoveryStorage = { get: null, set: null };
+let discoveryStored = [];
+const discoveryService = createSessionService({
+  storage: {
+    async get() { return null; },
+    async set(key, value) { discoveryCalls += 0; discoveryStored = value; }
+  },
+  sessionApi: {
+    async get({ sessionID }) {
+      const item = discoveredList.find((entry) => entry.id === sessionID);
+      if (!item) throw new Error("Session not found");
+      return item;
+    }
+  },
+  directory: "/default",
+  claims: new Map(),
+  activities: new Map(),
+  isSessionNotFound: (error) => /session not found/i.test(error.message),
+  httpError: (status, message) => Object.assign(new Error(message), { status }),
+  log: async (message) => { discoveryError = message; },
+  getActiveSessionId: () => undefined,
+  clearActiveSession: () => {},
+  discoverSessions: async () => {
+    discoveryCalls += 1;
+    if (discoveryError) throw discoveryError;
+    const payload = discoveryPayload;
+    discoveryPayload = discoveredList;
+    return payload;
+  }
+});
+
+await discoveryService.initialize();
+assert.equal(discoveryCalls, 1);
+assert.equal(discoveryService.sessions.has("main"), true);
+assert.equal(discoveryService.sessions.get("main").directory, "/leather-nesting");
+assert.equal(discoveryService.sessions.has("main-child"), false);
+
+discoveredList.push({ id: "later", title: "later", directory: "/other", time: { updated: 200 } });
+await discoveryService.revalidateSessions();
+assert.equal(discoveryService.sessions.has("later"), true);
+await discoveryService.waitForWrites();
+assert.deepEqual(new Set(discoveryStored.map((session) => session.id)), new Set(discoveryService.sessions.keys()));
+
+let failingServiceError = null;
+const failingService = createSessionService({
+  storage: { async get() { return null; }, async set() {} },
+  sessionApi: { async get() { throw new Error("Session not found"); } },
+  directory: "/default",
+  claims: new Map(),
+  activities: new Map(),
+  isSessionNotFound: (error) => /session not found/i.test(error.message),
+  httpError: (status, message) => Object.assign(new Error(message), { status }),
+  log: async (message) => { failingServiceError = message; },
+  getActiveSessionId: () => undefined,
+  clearActiveSession: () => {},
+  discoverSessions: async () => { throw new Error("list exploded"); }
+});
+await failingService.initialize();
+assert.equal(failingService.sessions.size, 0);
+assert.match(failingServiceError, /list exploded/);
+await failingService.revalidateSessions();
+assert.equal(failingService.sessions.size, 0);
+
 process.stdout.write("Plugin session service contracts passed\n");
