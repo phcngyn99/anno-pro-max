@@ -247,7 +247,8 @@ function sessionsNode() {
         })
       ])
     ]));
-    rows.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId, avatarMapFor(rows))));
+    const avatars = avatarMapFor(rows);
+    rows.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId, avatars)));
   } else {
     const sections = groupedPickerSections();
     const visible = sections.flatMap((section) => section.sessions);
