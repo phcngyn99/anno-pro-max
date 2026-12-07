@@ -61,4 +61,42 @@ assert.equal(calls, 1);
 release({ ok: true, sessions: [], context: null });
 await first;
 
+const pickerState = {
+  fetchingSessions: false,
+  fetchingSessionsStarted: false,
+  sessions: [
+    { id: "a", directory: "/p/one", updatedAt: 5 },
+    { id: "b", directory: "/p/two", updatedAt: 9, running: true }
+  ],
+  sessionsContext: null,
+  searchQuery: "",
+  claim: null
+};
+const storageCalls = [];
+const picker2 = scope.createSessionPicker({
+  state: pickerState,
+  sendPanelMessage: async () => ({ ok: true, sessions: pickerState.sessions, context: null }),
+  render: () => events.push("render"),
+  toast: () => {},
+  documentApi: {},
+  panelRuntime: {
+    getPickerSectionState: async () => { storageCalls.push("get"); return { "/p/one": true }; },
+    setPickerSectionState: async (value) => { storageCalls.push(["set", value]); }
+  },
+  groupSessionsByProject: (sessions, isCollapsed) => [
+    { directory: "/p/one", label: "one", collapsed: isCollapsed("/p/one"), sessions: [pickerState.sessions[0]] },
+    { directory: "/p/two", label: "two", collapsed: isCollapsed("/p/two"), sessions: [pickerState.sessions[1]] }
+  ],
+  setTimeoutApi: () => 1,
+  clearTimeoutApi: () => {}
+});
+await picker2.fetchSessions();
+assert.deepEqual(picker2.groupedPickerSections().map((s) => s.label), ["one", "two"]);
+assert.equal(picker2.groupedPickerSections()[0].collapsed, true);
+picker2.togglePickerSection("/p/one");
+assert.equal(picker2.groupedPickerSections()[0].collapsed, false);
+assert.deepEqual(storageCalls[0], "get");
+assert.equal(storageCalls[1][0], "set");
+assert.deepEqual(JSON.parse(JSON.stringify(storageCalls[1][1])), { pickerSectionsOpen: { "/p/one": false } });
+
 process.stdout.write("Session picker contracts passed\n");

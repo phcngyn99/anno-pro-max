@@ -82,6 +82,7 @@ const sessionPicker = createSessionPicker({
   startAnnotationOnTab,
   refreshState: () => refreshState(),
   documentApi: document,
+  groupSessionsByProject,
   setTimeoutApi: setTimeout,
   clearTimeoutApi: clearTimeout
 });

@@ -15,15 +15,18 @@ function createSessionPicker({
   startAnnotationOnTab,
   refreshState,
   documentApi,
+  groupSessionsByProject,
   setTimeoutApi,
   clearTimeoutApi
 }) {
 let sessionRefreshPending = false;
+let pickerSectionsHydrated = false;
 
 async function fetchSessions({ quiet = false } = {}) {
   if (sessionRefreshPending)
     return;
   sessionRefreshPending = true;
+  await hydratePickerSections();
   if (!quiet) {
     state.fetchingSessions = true;
     state.fetchingSessionsStarted = true;
@@ -54,6 +57,31 @@ async function fetchSessions({ quiet = false } = {}) {
   } else {
     animateListOnce();
   }
+}
+
+async function hydratePickerSections() {
+  if (pickerSectionsHydrated) return;
+  pickerSectionsHydrated = true;
+  try {
+    const stored = await panelRuntime.getPickerSectionState?.();
+    if (stored && typeof stored === "object")
+      state.pickerSectionsOpen = { ...stored };
+  } catch {}
+  if (!state.pickerSectionsOpen) state.pickerSectionsOpen = {};
+}
+
+function togglePickerSection(directory) {
+  const key = directory || "_";
+  const current = { ...(state.pickerSectionsOpen || {}) };
+  current[key] = !current[key];
+  state.pickerSectionsOpen = current;
+  render();
+  void Promise.resolve(panelRuntime.setPickerSectionState?.({ pickerSectionsOpen: current }))
+    .catch(() => {});
+}
+
+function groupedPickerSections() {
+  return groupSessionsByProject(state.sessions || [], (key) => Boolean(state.pickerSectionsOpen?.[key]));
 }
 
 async function connectSession(session) {
@@ -263,5 +291,5 @@ function emptyStateNode() {
   ]);
 }
 
-return Object.freeze({ fetchSessions, sessionsNode });
+return Object.freeze({ fetchSessions, sessionsNode, groupedPickerSections, togglePickerSection });
 }
