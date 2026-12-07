@@ -39,6 +39,8 @@ assert.equal(await runtime.getPickerSectionState(), null);
 await runtime.setPickerSectionState({ "/work/opcant": true });
 assert.deepEqual(await runtime.getPickerSectionState(), { "/work/opcant": true });
 assert.ok("pickerSectionsOpen" in stored);
+await runtime.setPickerSectionState({});
+assert.deepEqual(await runtime.getPickerSectionState(), {});
 assert.equal(await runtime.getVersion(), "1.2.3");
 runtime.onMessage(() => {});
 runtime.onTabActivated(() => {});

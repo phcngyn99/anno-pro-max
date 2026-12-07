@@ -34,7 +34,7 @@ function createPanelRuntime({ chromeApi, fetchImpl }) {
 
   async function getPickerSectionState() {
     const stored = await chromeApi.storage?.local?.get?.("pickerSectionsOpen");
-    return stored?.pickerSectionsOpen || null;
+    return stored?.pickerSectionsOpen ?? null;
   }
 
   async function setPickerSectionState(value) {
