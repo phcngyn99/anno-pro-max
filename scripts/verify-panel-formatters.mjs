@@ -73,7 +73,12 @@ assert.equal(groupSessions(null).length, 0);
 const collapsed = JSON.parse(JSON.stringify(groupSessions(sessions, (key) => key === "/work/opcant")));
 assert.equal(collapsed[0].collapsed, true);
 assert.equal(collapsed[1].collapsed, false);
-assert.equal(scope.projectLabel("/work/leather-nesting/"), "leather-nesting");
-assert.equal(scope.projectLabel(""), "");
+const catchAll = JSON.parse(JSON.stringify(groupSessions(sessions, (key) => key === "_")));
+assert.equal(catchAll[2].collapsed, true);
+const snapshot = sessions.map((item) => item.id);
+groupSessions(sessions);
+assert.deepEqual(sessions.map((item) => item.id), snapshot);
+assert.equal(scope.projectNameFor("/work/leather-nesting/"), "leather-nesting");
+assert.equal(scope.projectNameFor(""), "Unknown project");
 
 process.stdout.write("Panel formatter contracts passed\n");

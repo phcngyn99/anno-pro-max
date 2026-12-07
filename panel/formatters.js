@@ -126,23 +126,17 @@ function splitSessionTitleParts(label) {
   return parts;
 }
 
-function projectLabel(directory) {
-  const trimmed = String(directory || "").replace(/\/+$/, "");
-  if (!trimmed) return "";
-  const parts = trimmed.split("/");
-  return parts[parts.length - 1] || trimmed;
-}
-
 function groupSessionsByDirectory(sessions, isCollapsed = () => false) {
   const list = Array.isArray(sessions) ? sessions.filter(Boolean) : [];
   const order = [];
   const sections = new Map();
   for (const item of list) {
     const key = item.directory || "_";
+    const isCatchAll = !item.directory;
     if (!sections.has(key)) {
       sections.set(key, {
-        directory: item.directory || null,
-        label: item.directory ? projectLabel(item.directory) : "",
+        directory: isCatchAll ? null : item.directory,
+        label: isCatchAll ? "" : projectNameFor(item.directory),
         sessions: []
       });
       order.push(key);
