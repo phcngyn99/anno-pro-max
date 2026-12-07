@@ -154,3 +154,31 @@ function groupSessionsByDirectory(sessions, isCollapsed = () => false) {
   result.sort((a, b) => (a.directory === null) - (b.directory === null) || b.updatedAt - a.updatedAt);
   return result;
 }
+
+const ANIMALS = [
+  "🦊","🐼","🦉","🐙","🦁","🐨","🐸","🦄","🐝","🦕",
+  "🐳","🦔","🐧","🦩","🐢","🦋","🐺","🦖","🐬","🦥",
+  "🐘","🦒","🐇","🐿️","🦌","🐑","🐎","🦜","🐠","🦀"
+];
+
+function sessionAvatarHash(id) {
+  const text = typeof id === "string" ? id : "";
+  let hash = 0;
+  for (let i = 0; i < text.length; i++)
+    hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+  return hash;
+}
+
+function sessionAvatars(ids) {
+  const list = Array.isArray(ids) ? ids : [];
+  const taken = new Set();
+  return list.map((id) => {
+    const base = sessionAvatarHash(id) % ANIMALS.length;
+    let offset = 0;
+    while (taken.has(ANIMALS[(base + offset) % ANIMALS.length]) && offset < ANIMALS.length)
+      offset += 1;
+    const emoji = ANIMALS[(base + offset) % ANIMALS.length];
+    taken.add(emoji);
+    return emoji;
+  });
+}

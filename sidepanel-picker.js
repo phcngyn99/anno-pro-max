@@ -5,7 +5,7 @@ function createSessionPicker({
   icon,
   panelRuntime,
   panelHeaderNode,
-  sessionIcon,
+  sessionAvatars,
   formatRelative,
   sendPanelMessage,
   render,
@@ -128,7 +128,7 @@ function sessionRowClass(item) {
   return className;
 }
 
-function sessionRowNode(item, index, linkedId) {
+function sessionRowNode(item, index, linkedId, avatars) {
   const isLinked = Boolean(linkedId) && item.id === linkedId;
   return h("div", {
     className: sessionRowClass(item),
@@ -141,7 +141,7 @@ function sessionRowNode(item, index, linkedId) {
       on: { click: () => connectSession(item) }
     }, [
       h("div", { className: "row" }, [
-        h("span", { className: "session-icon", text: sessionIcon(item.id), attrs: { "aria-hidden": "true" } }),
+        h("span", { className: "session-icon", text: avatars.get(item.id), attrs: { "aria-hidden": "true" } }),
         h("div", { className: "session-name grow", text: item.title || item.id }),
         isLinked ? h("span", { className: "linked-chip", text: "Linked" }) : null,
         state.connectingId === item.id ? h("span", { className: "session-date", text: "Connecting…" }) : null,
@@ -247,17 +247,28 @@ function sessionsNode() {
         })
       ])
     ]));
-    rows.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId)));
+    const avatars = avatarMapFor(rows);
+    rows.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId, avatars)));
   } else {
-    for (const section of groupedPickerSections()) {
+    const sections = groupedPickerSections();
+    const visible = sections.flatMap((section) => section.sessions);
+    const avatars = avatarMapFor(visible);
+    for (const section of sections) {
       listContainer.appendChild(pickerSectionHeadNode(section));
       if (section.collapsed)
         continue;
-      section.sessions.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId)));
+      section.sessions.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId, avatars)));
     }
   }
   body.appendChild(listContainer);
   return root;
+}
+
+function avatarMapFor(sessions) {
+  const avatars = sessionAvatars(sessions.map((item) => item.id));
+  const map = new Map();
+  sessions.forEach((item, index) => map.set(item.id, avatars[index]));
+  return map;
 }
 
 function pickerSectionHeadNode(section) {

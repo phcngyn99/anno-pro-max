@@ -96,5 +96,9 @@ assert.equal(typeof pickerArgs.groupSessionsByProject, "function",
   "createSessionPicker receives a callable groupSessionsByProject");
 assert.equal(pickerArgs.groupSessionsByProject, scope.groupSessionsByDirectory,
   "groupSessionsByProject is wired to the panel formatters global");
+assert.equal(typeof pickerArgs.sessionAvatars, "function",
+  "createSessionPicker receives a callable sessionAvatars");
+assert.equal(pickerArgs.sessionAvatars, scope.sessionAvatars,
+  "sessionAvatars is wired to the panel formatters global");
 
 process.stdout.write("Panel composition contracts passed\n");

@@ -5,7 +5,7 @@ its screenshot, context, and your note to a local chat.
 
 ## Install
 
-Current extension version **1.17.42**. [Install and troubleshoot](docs/install-guide.md)
+Current extension version **1.17.43**. [Install and troubleshoot](docs/install-guide.md)
 covers the bundled OpenCode plugin, loading the unpacked extension, and shortcuts.
 
 ## Workflow

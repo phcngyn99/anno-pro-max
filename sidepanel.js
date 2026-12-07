@@ -72,7 +72,7 @@ const sessionPicker = createSessionPicker({
   icon,
   panelRuntime,
   panelHeaderNode,
-  sessionIcon,
+  sessionAvatars,
   formatRelative,
   sendPanelMessage,
   render: () => render(),
@@ -197,20 +197,6 @@ function icon(name, size = 14) {
 }
 
 
-
-const ANIMALS = [
-  "🦊","🐼","🦉","🐙","🦁","🐨","🐸","🦄","🐝","🦕",
-  "🐳","🦔","🐧","🦩","🐢","🦋","🐺","🦖","🐬","🦥",
-  "🐘","🦒","🐇","🐿️","🦌","🐑","🐎","🦜","🐠","🦀"
-];
-
-function sessionIcon(id) {
-  const text = typeof id === "string" ? id : "";
-  let hash = 0;
-  for (let i = 0; i < text.length; i++)
-    hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
-  return ANIMALS[hash % ANIMALS.length];
-}
 
 const AGENTS = {
   opencode: { label: "OpenCode", icon: "opencode", closable: true }

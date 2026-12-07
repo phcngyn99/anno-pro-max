@@ -902,3 +902,21 @@ Newest last. Do not edit or delete entries; correct mistakes with a new entry.
   restart and 12 cap are set as an attribute, but no CSS consumes `var(--i)`
   for picker rows, so there is no entrance stagger animation today. The
   attribute is inert bookkeeping, not behavior.
+
+## 2026-12-07 — unique picker avatars
+
+- Picker avatars stay deterministic (hash of the session id over the 30-animal
+  pool) but collisions inside the rendered list are displaced to the next free
+  animal, so no two visible chats share an avatar while the list is at most 30
+  sessions. Beyond the pool size duplicates are unavoidable.
+- `sessionAvatars(ids)` in `panel/formatters.js` returns one emoji per input
+  id, assigned greedily in list order: earlier rows keep their avatars when the
+  list grows, and repeated calls with the same order are identical.
+- The picker builds the avatar map over ALL sessions in the grouped sections
+  (not just open ones) so expanding a collapsed section does not reshuffle
+  other sections' avatars; the search path assigns over matched rows only.
+- `sessionIcon` and `ANIMALS` moved from `sidepanel.js` into
+  `panel/formatters.js`; the picker receives `sessionAvatars` by injection,
+  and the composition contract asserts reference equality with the formatters
+  global (same guard as `groupSessionsByProject`).
+- Extension version 1.17.43 (panel-side change).
