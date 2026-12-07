@@ -881,6 +881,37 @@ button, .search, .session-row, .queue-item, .history-item {
 }
 .search-clear { width: 18px; height: 18px; font: 600 var(--font-size-sm)/1 var(--sans); }
 
+.picker-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  text-align: left;
+  font: 600 var(--font-size-sm)/1.4 var(--sans);
+  padding: var(--spacing-2) var(--spacing-1) 0;
+  border-radius: var(--r);
+}
+.picker-section-head:hover:not(:disabled) { color: var(--ink); }
+.picker-section-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker-section-count {
+  flex: none;
+  font: 600 var(--font-size-sm)/1 var(--mono);
+  color: var(--ink-2);
+}
+.picker-section-chev {
+  flex: none;
+  font-size: var(--font-size-sm);
+  color: var(--ink-2);
+}
+
 .list { display: flex; flex-direction: column; gap: var(--spacing-1); padding: var(--spacing-1) 0; }
 .session-row {
   display: flex;

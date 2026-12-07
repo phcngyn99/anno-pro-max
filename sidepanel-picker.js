@@ -247,10 +247,37 @@ function sessionsNode() {
         })
       ])
     ]));
+    rows.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId)));
+  } else {
+    for (const section of groupedPickerSections()) {
+      listContainer.appendChild(pickerSectionHeadNode(section));
+      if (section.collapsed)
+        continue;
+      section.sessions.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId)));
+    }
   }
-  rows.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId)));
   body.appendChild(listContainer);
   return root;
+}
+
+function pickerSectionHeadNode(section) {
+  return h("button", {
+    className: "picker-section-head",
+    attrs: { type: "button", "aria-expanded": String(!section.collapsed) },
+    on: { click: () => togglePickerSection(section.directory) }
+  }, [
+    h("span", {
+      className: "picker-section-label grow",
+      text: section.label || "Other",
+      attrs: { title: section.directory || "" }
+    }),
+    h("span", { className: "picker-section-count", text: String(section.sessions.length) }),
+    h("span", {
+      className: "picker-section-chev",
+      text: section.collapsed ? "▸" : "▾",
+      attrs: { "aria-hidden": "true" }
+    })
+  ]);
 }
 
 function emptyStateNode() {
