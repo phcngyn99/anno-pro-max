@@ -871,3 +871,10 @@ Newest last. Do not edit or delete entries; correct mistakes with a new entry.
   purpose; splitting them would weaken ownership of one behavior.
 - Per-section entrance stagger restarts at `--i` 0 within each section and
   caps at 12 so long sections do not wait out the delay ramp.
+
+## 2026-12-07 — stagger correction
+
+- Correction to the picker grouping entry above: the per-section `--i` index
+  restart and 12 cap are set as an attribute, but no CSS consumes `var(--i)`
+  for picker rows, so there is no entrance stagger animation today. The
+  attribute is inert bookkeeping, not behavior.

@@ -56,3 +56,16 @@
 - Presenter: toggle and persistence round-trip through the injected runtime.
 - View: headers, counts, and chevrons render from supplied state only.
 - Gate: `bash scripts/check.sh`.
+
+## Corrections (post-implementation)
+
+Implementation refined three details recorded above; the delivered behavior
+in `panel/runtime.js`, `sidepanel-picker.js`, and `docs/plans/` is
+authoritative:
+
+- Collapse-state storage key is `pickerSectionsOpen` (not
+  `picker_section_state`).
+- The catch-all section participates in persistence under the literal `"_"`
+  key; it is not excluded.
+- Stored entries are explicit booleans (`{ [directory]: true|false }`), not
+  only `true` for collapsed.
