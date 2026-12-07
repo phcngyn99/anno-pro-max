@@ -97,6 +97,47 @@ picker2.togglePickerSection("/p/one");
 assert.equal(picker2.groupedPickerSections()[0].collapsed, false);
 assert.deepEqual(storageCalls[0], "get");
 assert.equal(storageCalls[1][0], "set");
-assert.deepEqual(JSON.parse(JSON.stringify(storageCalls[1][1])), { pickerSectionsOpen: { "/p/one": false } });
+assert.deepEqual(JSON.parse(JSON.stringify(storageCalls[1][1])), { "/p/one": false });
+
+let storageMap = null;
+const roundTripRuntime = {
+  getPickerSectionState: async () => storageMap?.pickerSectionsOpen ?? null,
+  setPickerSectionState: async (value) => { storageMap = { pickerSectionsOpen: value }; }
+};
+function roundTripState() {
+  return {
+    fetchingSessions: false,
+    fetchingSessionsStarted: false,
+    sessions: [{ id: "a", directory: "/p/one", updatedAt: 5 }],
+    sessionsContext: null,
+    searchQuery: "",
+    claim: null
+  };
+}
+const roundTripGroups = (sessions, isCollapsed) => [
+  { directory: "/p/one", label: "one", collapsed: isCollapsed("/p/one"), sessions }
+];
+const pickerA = scope.createSessionPicker({
+  state: roundTripState(),
+  sendPanelMessage: async () => ({ ok: true, sessions: [], context: null }),
+  render: () => {}, toast: () => {}, documentApi: {},
+  panelRuntime: roundTripRuntime,
+  groupSessionsByProject: roundTripGroups,
+  setTimeoutApi: () => 1, clearTimeoutApi: () => {}
+});
+await pickerA.fetchSessions();
+assert.equal(pickerA.groupedPickerSections()[0].collapsed, false);
+pickerA.togglePickerSection("/p/one");
+const pickerB = scope.createSessionPicker({
+  state: roundTripState(),
+  sendPanelMessage: async () => ({ ok: true, sessions: [], context: null }),
+  render: () => {}, toast: () => {}, documentApi: {},
+  panelRuntime: roundTripRuntime,
+  groupSessionsByProject: roundTripGroups,
+  setTimeoutApi: () => 1, clearTimeoutApi: () => {}
+});
+await pickerB.fetchSessions();
+assert.equal(pickerB.groupedPickerSections()[0].collapsed, true,
+  "collapse state survives a fresh picker instance through storage");
 
 process.stdout.write("Session picker contracts passed\n");

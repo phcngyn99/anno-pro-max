@@ -32,6 +32,7 @@ function createPanelState() {
     sessionsContext: null,
     fetchingSessions: false,
     fetchingSessionsStarted: false,
+    pickerSectionsOpen: {},
     searchQuery: "",
     animateList: false,
     animateListTimer: null,

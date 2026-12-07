@@ -62,12 +62,11 @@ async function fetchSessions({ quiet = false } = {}) {
 async function hydratePickerSections() {
   if (pickerSectionsHydrated) return;
   pickerSectionsHydrated = true;
+  let stored = null;
   try {
-    const stored = await panelRuntime.getPickerSectionState?.();
-    if (stored && typeof stored === "object")
-      state.pickerSectionsOpen = { ...stored };
+    stored = await panelRuntime.getPickerSectionState?.();
   } catch {}
-  if (!state.pickerSectionsOpen) state.pickerSectionsOpen = {};
+  state.pickerSectionsOpen = stored && typeof stored === "object" ? { ...stored } : {};
 }
 
 function togglePickerSection(directory) {
@@ -76,7 +75,7 @@ function togglePickerSection(directory) {
   current[key] = !current[key];
   state.pickerSectionsOpen = current;
   render();
-  void Promise.resolve(panelRuntime.setPickerSectionState?.({ pickerSectionsOpen: current }))
+  void Promise.resolve(panelRuntime.setPickerSectionState?.(current))
     .catch(() => {});
 }
 
