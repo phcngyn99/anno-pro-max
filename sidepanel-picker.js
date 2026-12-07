@@ -15,15 +15,18 @@ function createSessionPicker({
   startAnnotationOnTab,
   refreshState,
   documentApi,
+  groupSessionsByProject,
   setTimeoutApi,
   clearTimeoutApi
 }) {
 let sessionRefreshPending = false;
+let pickerSectionsHydrated = false;
 
 async function fetchSessions({ quiet = false } = {}) {
   if (sessionRefreshPending)
     return;
   sessionRefreshPending = true;
+  await hydratePickerSections();
   if (!quiet) {
     state.fetchingSessions = true;
     state.fetchingSessionsStarted = true;
@@ -54,6 +57,30 @@ async function fetchSessions({ quiet = false } = {}) {
   } else {
     animateListOnce();
   }
+}
+
+async function hydratePickerSections() {
+  if (pickerSectionsHydrated) return;
+  pickerSectionsHydrated = true;
+  let stored = null;
+  try {
+    stored = await panelRuntime.getPickerSectionState?.();
+  } catch {}
+  state.pickerSectionsOpen = stored && typeof stored === "object" ? { ...stored } : {};
+}
+
+function togglePickerSection(directory) {
+  const key = directory || "_";
+  const current = { ...(state.pickerSectionsOpen || {}) };
+  current[key] = !current[key];
+  state.pickerSectionsOpen = current;
+  render();
+  void Promise.resolve(panelRuntime.setPickerSectionState?.(current))
+    .catch(() => {});
+}
+
+function groupedPickerSections() {
+  return groupSessionsByProject(state.sessions || [], (key) => Boolean(state.pickerSectionsOpen?.[key]));
 }
 
 async function connectSession(session) {
@@ -220,10 +247,37 @@ function sessionsNode() {
         })
       ])
     ]));
+    rows.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId)));
+  } else {
+    for (const section of groupedPickerSections()) {
+      listContainer.appendChild(pickerSectionHeadNode(section));
+      if (section.collapsed)
+        continue;
+      section.sessions.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId)));
+    }
   }
-  rows.forEach((item, index) => listContainer.appendChild(sessionRowNode(item, index, linkedId)));
   body.appendChild(listContainer);
   return root;
+}
+
+function pickerSectionHeadNode(section) {
+  return h("button", {
+    className: "picker-section-head",
+    attrs: { type: "button", "aria-expanded": String(!section.collapsed) },
+    on: { click: () => togglePickerSection(section.directory) }
+  }, [
+    h("span", {
+      className: "picker-section-label grow",
+      text: section.label || "Unknown project",
+      attrs: { title: section.directory || null }
+    }),
+    h("span", { className: "picker-section-count", text: String(section.sessions.length) }),
+    h("span", {
+      className: "picker-section-chev",
+      text: section.collapsed ? "▸" : "▾",
+      attrs: { "aria-hidden": "true" }
+    })
+  ]);
 }
 
 function emptyStateNode() {
@@ -263,5 +317,5 @@ function emptyStateNode() {
   ]);
 }
 
-return Object.freeze({ fetchSessions, sessionsNode });
+return Object.freeze({ fetchSessions, sessionsNode, groupedPickerSections, togglePickerSection });
 }

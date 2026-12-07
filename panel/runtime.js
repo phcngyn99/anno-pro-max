@@ -32,6 +32,15 @@ function createPanelRuntime({ chromeApi, fetchImpl }) {
     return await chromeApi.storage?.local?.set?.({ sectionsOpen: value });
   }
 
+  async function getPickerSectionState() {
+    const stored = await chromeApi.storage?.local?.get?.("pickerSectionsOpen");
+    return stored?.pickerSectionsOpen ?? null;
+  }
+
+  async function setPickerSectionState(value) {
+    return await chromeApi.storage?.local?.set?.({ pickerSectionsOpen: value });
+  }
+
   async function getVersion() {
     const version = chromeApi.runtime.getManifest?.().version;
     if (version)
@@ -50,7 +59,8 @@ function createPanelRuntime({ chromeApi, fetchImpl }) {
 
   return Object.freeze({
     currentTab, sendToBackground, sendForCurrentTab, requestAllSiteAccess,
-    reloadTab, getSectionPreferences, setSectionPreferences, getVersion,
+    reloadTab, getSectionPreferences, setSectionPreferences,
+    getPickerSectionState, setPickerSectionState, getVersion,
     onMessage, onTabActivated
   });
 }

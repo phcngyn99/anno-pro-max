@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 
 const panel = fs.readFileSync(new URL("../sidepanel.js", import.meta.url), "utf8");
 const headerView = fs.readFileSync(new URL("../panel/linked-header-view.js", import.meta.url), "utf8");
@@ -27,5 +28,73 @@ assert.ok(/selectionView\.selectionNode\(\{[\s\S]*?onCopyPath:[\s\S]*?onDiscard:
   "selection view receives actions through explicit callbacks");
 assert.doesNotMatch(panel, /queueEditSave/);
 assert.doesNotMatch(panel, /await\s+saveQueueEdit\s*\(/);
+
+const scope = {};
+vm.createContext(scope);
+const formattersSource = fs.readFileSync(new URL("../panel/formatters.js", import.meta.url), "utf8");
+vm.runInContext(formattersSource, scope);
+
+function fakeNode() {
+  return {
+    setAttribute() {}, removeAttribute() {}, addEventListener() {}, appendChild() {},
+    prepend() {}, remove() {}, replaceChildren() {}, replaceWith() {}, focus() {},
+    classList: { add() {}, remove() {}, contains: () => false },
+    querySelector: () => null, querySelectorAll: () => [],
+    style: {}, dataset: {}, children: [], childNodes: [],
+    getClientRects: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }),
+    animate: () => ({ finished: Promise.resolve() })
+  };
+}
+const body = fakeNode();
+const runtimeStub = {
+  sendToBackground: async () => ({}), sendForCurrentTab: async () => ({}),
+  onMessage() {}, onTabActivated() {}, getVersion: async () => "",
+  getSectionPreferences: async () => null, setSectionPreferences: async () => {},
+  currentTab: async () => null, requestAllSiteAccess: async () => true, reloadTab: async () => {}
+};
+let pickerArgs = null;
+Object.assign(scope, {
+  document: {
+    body, hidden: false, activeElement: null, scrollingElement: null,
+    createElement: () => fakeNode(), createElementNS: () => fakeNode(),
+    addEventListener() {}, querySelector: () => null, querySelectorAll: () => []
+  },
+  window: { addEventListener() {}, matchMedia: () => ({ matches: false }), getSelection: () => null },
+  navigator: {}, location: { href: "" }, chrome: {}, Node: class Node {}, EventSource: class EventSource {},
+  fetch: async () => ({ ok: false }),
+  setTimeout: () => 0, clearTimeout() {}, requestAnimationFrame: () => 0,
+  createPanelState: () => ({ loading: true, queue: [], history: [], done: [], toast: null }),
+  createPanelRuntime: () => runtimeStub,
+  createLinkedHeaderView: () => ({
+    syncActivityTitle() {}, updateActivityClock() {}, panelHeaderNode: () => fakeNode(), linkedChatNode: () => fakeNode()
+  }),
+  createPanelPermissionPresenter: () => ({ scopeChanged: () => false, refreshPermissions() {}, snapshot: () => ({}) }),
+  createPanelSelectionActions: () => ({ startAnnotationOnTab() {}, startAnnotation() {}, cancelSelection() {}, reselectElement() {} }),
+  createDonePresenter: () => ({ cancelEdit() {} }),
+  createPromptView: () => ({ promptDisplayNodes: () => [] }),
+  createQueuePresenter: () => ({}),
+  createQueueActions: () => ({ sendQueue() {} }),
+  createSessionPicker: (args) => {
+    pickerArgs = args;
+    return { fetchSessions() {}, sessionsNode: () => fakeNode() };
+  },
+  createQueueView: () => ({ queueNode: () => null }),
+  createPanelSelectionView: () => ({ selectionNode: () => null }),
+  createHistoryView: () => ({ historyNode: () => null, doneNode: () => fakeNode() }),
+  createPanelActivityMonitor: () => ({ start() {}, syncActivityStream() {} })
+});
+
+const sidepanelSource = fs.readFileSync(new URL("../sidepanel.js", import.meta.url), "utf8");
+try {
+  vm.runInContext(sidepanelSource, scope);
+} catch (error) {
+  assert.fail(`sidepanel.js must evaluate against panel/formatters.js globals: ${error}`);
+}
+await new Promise((resolve) => setTimeout(resolve, 0));
+assert.ok(pickerArgs, "sidepanel.js constructs the session picker");
+assert.equal(typeof pickerArgs.groupSessionsByProject, "function",
+  "createSessionPicker receives a callable groupSessionsByProject");
+assert.equal(pickerArgs.groupSessionsByProject, scope.groupSessionsByDirectory,
+  "groupSessionsByProject is wired to the panel formatters global");
 
 process.stdout.write("Panel composition contracts passed\n");

@@ -7,6 +7,7 @@ vm.createContext(scope);
 vm.runInContext(fs.readFileSync(new URL("../panel/runtime.js", import.meta.url), "utf8"), scope);
 const calls = [];
 const listeners = [];
+const stored = { sectionsOpen: { queue: false } };
 const chromeApi = {
   windows: { getCurrent: async () => ({ id: 3 }) },
   tabs: {
@@ -21,8 +22,8 @@ const chromeApi = {
   },
   permissions: { request: async (request) => { calls.push(["permission", request]); return true; } },
   storage: { local: {
-    get: async (key) => ({ sectionsOpen: { queue: false }, key }),
-    set: async (value) => calls.push(["storage", value])
+    get: async (key) => ({ [key]: stored[key] }),
+    set: async (patch) => Object.assign(stored, patch)
   } }
 };
 const runtime = scope.createPanelRuntime({ chromeApi, fetchImpl: async () => ({ ok: true, json: async () => ({ version: "fallback" }) }) });
@@ -34,6 +35,12 @@ assert.equal(await runtime.requestAllSiteAccess(), true);
 await runtime.reloadTab(9);
 assert.equal((await runtime.getSectionPreferences()).sectionsOpen.queue, false);
 await runtime.setSectionPreferences({ queue: true });
+assert.equal(await runtime.getPickerSectionState(), null);
+await runtime.setPickerSectionState({ "/work/opcant": true });
+assert.deepEqual(await runtime.getPickerSectionState(), { "/work/opcant": true });
+assert.ok("pickerSectionsOpen" in stored);
+await runtime.setPickerSectionState({});
+assert.deepEqual(await runtime.getPickerSectionState(), {});
 assert.equal(await runtime.getVersion(), "1.2.3");
 runtime.onMessage(() => {});
 runtime.onTabActivated(() => {});
