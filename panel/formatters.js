@@ -125,3 +125,38 @@ function splitSessionTitleParts(label) {
     parts.push({ text, sep: "" });
   return parts;
 }
+
+function projectLabel(directory) {
+  const trimmed = String(directory || "").replace(/\/+$/, "");
+  if (!trimmed) return "";
+  const parts = trimmed.split("/");
+  return parts[parts.length - 1] || trimmed;
+}
+
+function groupSessionsByDirectory(sessions, isCollapsed = () => false) {
+  const list = Array.isArray(sessions) ? sessions.filter(Boolean) : [];
+  const order = [];
+  const sections = new Map();
+  for (const item of list) {
+    const key = item.directory || "_";
+    if (!sections.has(key)) {
+      sections.set(key, {
+        directory: item.directory || null,
+        label: item.directory ? projectLabel(item.directory) : "",
+        sessions: []
+      });
+      order.push(key);
+    }
+    sections.get(key).sessions.push(item);
+  }
+  const result = order.map((key) => {
+    const section = sections.get(key);
+    section.sessions.sort((a, b) => Number(b.running === true) - Number(a.running === true)
+      || (b.updatedAt || 0) - (a.updatedAt || 0));
+    section.updatedAt = section.sessions.reduce((max, s) => Math.max(max, s.updatedAt || 0), 0);
+    section.collapsed = Boolean(isCollapsed(key));
+    return section;
+  });
+  result.sort((a, b) => (a.directory === null) - (b.directory === null) || b.updatedAt - a.updatedAt);
+  return result;
+}

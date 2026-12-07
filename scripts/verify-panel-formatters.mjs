@@ -52,4 +52,28 @@ assert.deepEqual(JSON.parse(JSON.stringify(scope.splitSessionTitleParts("Rewrite
   { text: "hero", sep: " " }, { text: "copy", sep: "" }
 ]);
 
+// --- project grouping contracts ---
+const groupSessions = scope.groupSessionsByDirectory;
+const sessions = [
+  { id: "a", directory: "/work/leather-nesting", updatedAt: 10, running: false },
+  { id: "b", directory: "/work/opcant", updatedAt: 50, running: true },
+  { id: "c", directory: "/work/leather-nesting", updatedAt: 40, running: true },
+  { id: "d", updatedAt: 99 },
+  { id: "e", directory: "/work/opcant", updatedAt: 20, running: false }
+];
+const sections = JSON.parse(JSON.stringify(groupSessions(sessions)));
+assert.deepEqual(sections.map((s) => s.label), ["opcant", "leather-nesting", ""]);
+assert.equal(sections[0].directory, "/work/opcant");
+assert.deepEqual(sections[0].sessions.map((s) => s.id), ["b", "e"]);
+assert.deepEqual(sections[1].sessions.map((s) => s.id), ["c", "a"]);
+assert.equal(sections[2].directory, null);
+assert.deepEqual(sections[2].sessions.map((s) => s.id), ["d"]);
+assert.equal(groupSessions([]).length, 0);
+assert.equal(groupSessions(null).length, 0);
+const collapsed = JSON.parse(JSON.stringify(groupSessions(sessions, (key) => key === "/work/opcant")));
+assert.equal(collapsed[0].collapsed, true);
+assert.equal(collapsed[1].collapsed, false);
+assert.equal(scope.projectLabel("/work/leather-nesting/"), "leather-nesting");
+assert.equal(scope.projectLabel(""), "");
+
 process.stdout.write("Panel formatter contracts passed\n");
