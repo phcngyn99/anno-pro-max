@@ -846,3 +846,28 @@ Newest last. Do not edit or delete entries; correct mistakes with a new entry.
   into `main` after full checks and code review. Do not publish the npm package.
 - The user reloaded primary extension v1.17.36 and reported no remaining error;
   do not treat that as live verification of refactor version v1.17.41.
+
+## 2026-12-07 — picker project grouping
+
+- The chat picker renders collapsible sections keyed by each session's exact
+  project directory. Running chats come first within a section, sections sort
+  by newest activity, and sessions without a directory land in a catch-all
+  "Unknown project" section last. Search keeps the flat results list.
+- Pure `groupSessionsByDirectory` lives in `panel/formatters.js` and is
+  injected into the picker presenter. Collapse state persists through
+  `getPickerSectionState`/`setPickerSectionState` in `panel/runtime.js` under
+  the `pickerSectionsOpen` storage key; the view consumes
+  `groupedPickerSections()` and `togglePickerSection` only.
+- Review caught a double storage-wrap bug: the toggle originally persisted
+  `{ pickerSectionsOpen: ... }` into a runtime method that already wraps the
+  value, so collapse state never survived a reload. The fix stores the bare
+  map, and `verify-panel-composition.mjs` now round-trips the reload.
+- Review also caught a `sidepanel.js` wiring ReferenceError from shorthand
+  referencing a nonexistent global. A new VM evaluation contract in
+  `verify-panel-composition.mjs` asserts the wiring evaluates to the same
+  reference as `groupSessionsByDirectory`.
+- Documented exception: `sidepanel-picker.js` is roughly 330 lines, above the
+  300-line review threshold. Grouping, toggle, and rendering stay cohesive on
+  purpose; splitting them would weaken ownership of one behavior.
+- Per-section entrance stagger restarts at `--i` 0 within each section and
+  caps at 12 so long sections do not wait out the delay ramp.

@@ -5,11 +5,15 @@ its screenshot, context, and your note to a local chat.
 
 ## Install
 
-Current extension version **1.17.41**. [Install and troubleshoot](docs/install-guide.md)
+Current extension version **1.17.42**. [Install and troubleshoot](docs/install-guide.md)
 covers the bundled OpenCode plugin, loading the unpacked extension, and shortcuts.
 
 ## Workflow
 
+- The chat picker groups chats into collapsible sections by project directory.
+  Running chats come first within each section, and sections sort by newest
+  activity. Chats without a directory land in an **Unknown project** section at
+  the end.
 - Click a chat to connect and start Pick. Press **Space** to start Pick again.
   Choose an element, **Free form**, or **Full screen**. The page stays fixed while
   you pick, and the toolbar and note composer can be dragged.

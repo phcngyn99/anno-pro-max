@@ -27,7 +27,7 @@ Restart OpenCode and open a chat. In `chrome://extensions`, enable
 | Action | Control |
 |---|---|
 | Open the panel | Extension icon or Alt+Shift+A |
-| Connect | Click a chat. Active chats appear first |
+| Connect | Click a chat. Sections group chats by project; running chats appear first |
 | Start Pick | Space in the connected panel or Alt+Shift+S |
 | Select a target | Click an element, drag a rectangle with **Free form**, or choose **Full screen** |
 | Keyboard selection | Tab to a page control and press Enter |
