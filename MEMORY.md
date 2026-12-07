@@ -846,3 +846,27 @@ Newest last. Do not edit or delete entries; correct mistakes with a new entry.
   into `main` after full checks and code review. Do not publish the npm package.
 - The user reloaded primary extension v1.17.36 and reported no remaining error;
   do not treat that as live verification of refactor version v1.17.41.
+
+## 2026-12-07 — plugin session discovery from session.list
+
+- The picker only showed sessions the plugin had seen an event for
+  (`session.created`, `prompt` hook) or had cached; `revalidateSessions` only
+  re-fetched ids already in the cache, so root sessions that predated the
+  plugin instance (e.g. `main` in leather-nesting) never appeared.
+- The installed OpenCode build exposes `ctx.session.list` on the V2 plugin
+  context (verified in the binary: mapped alongside create/get/remove, backed
+  by `GET /api/session`, returning `{ data: [...] }`), despite docs and issue
+  #56230 saying plugins have no list.
+- `session-service.js` gained an optional `discoverSessions` factory
+  dependency: initialize and `GET /sessions` revalidation seed the cache from
+  it, filtering parent sessions, tolerating an array or `{ data }` envelope,
+  and logging instead of throwing on failure. `remember` now honors a bare
+  `directory` field. Without the capability behavior is unchanged.
+- The plugin symlink had been wiped on Dec 4 by the Ashley plugin
+  provisioning; recreated
+  `~/.config/opencode/plugins/opencode-annotate-repo -> <repo>/plugin` and
+  added `"./plugins/opencode-annotate-repo"` to `opencode.jsonc` plugins.
+- TDD in a worktree on `feature/session-discovery` (based on main; develop was
+  3 commits behind), merged fast-forward into local main as 3beacf0 after the
+  full check.sh suite passed. Not pushed. OpenCode restart loads the new
+  plugin code; extension stays 1.17.41 (plugin-side change only).
