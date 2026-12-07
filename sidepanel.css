@@ -895,7 +895,7 @@ button, .search, .session-row, .queue-item, .history-item {
   padding: var(--spacing-2) var(--spacing-1) 0;
   border-radius: var(--r);
 }
-.picker-section-head:hover:not(:disabled) { color: var(--ink); }
+.picker-section-head:hover { color: var(--ink); }
 .picker-section-label {
   overflow: hidden;
   text-overflow: ellipsis;

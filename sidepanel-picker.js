@@ -268,8 +268,8 @@ function pickerSectionHeadNode(section) {
   }, [
     h("span", {
       className: "picker-section-label grow",
-      text: section.label || "Other",
-      attrs: { title: section.directory || "" }
+      text: section.label || "Unknown project",
+      attrs: { title: section.directory || null }
     }),
     h("span", { className: "picker-section-count", text: String(section.sessions.length) }),
     h("span", {

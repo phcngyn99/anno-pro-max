@@ -6,7 +6,9 @@ const scope = {};
 vm.createContext(scope);
 const pickerSource = fs.readFileSync(new URL("../sidepanel-picker.js", import.meta.url), "utf8");
 vm.runInContext(pickerSource, scope);
+vm.runInContext(fs.readFileSync(new URL("../panel/formatters.js", import.meta.url), "utf8"), scope);
 assert.equal(typeof scope.createSessionPicker, "function");
+assert.equal(typeof scope.groupSessionsByDirectory, "function");
 assert.doesNotMatch(pickerSource, /plugins\/opencode-annotate-repo\/v2\/index\.js/);
 assert.match(pickerSource, /plugins\/opencode-annotate-repo/);
 
@@ -184,29 +186,6 @@ function makeViewHarness() {
   return { h, findAll };
 }
 
-function viewGroups(sessions, isCollapsed) {
-  const groups = [];
-  for (const item of sessions) {
-    let group = groups.find((g) => g.directory === item.directory);
-    if (!group) {
-      group = {
-        directory: item.directory,
-        label: item.directory ? item.directory.split("/").pop() : "",
-        sessions: []
-      };
-      groups.push(group);
-    }
-    group.sessions.push(item);
-  }
-  for (const group of groups) {
-    group.sessions.sort((a, b) => Number(b.running === true) - Number(a.running === true)
-      || (b.updatedAt || 0) - (a.updatedAt || 0));
-    group.collapsed = isCollapsed(group.directory);
-    group.updatedAt = Math.max(...group.sessions.map((s) => s.updatedAt || 0));
-  }
-  return groups;
-}
-
 function rowNames(root, findAll) {
   return findAll(root, (n) => n.className === "session-row").map((row) => {
     const item = row.children.find((c) => c.className === "session-item");
@@ -221,7 +200,8 @@ const viewState = {
   fetchingSessionsStarted: true,
   sessions: [
     { id: "a", directory: "/p/one", updatedAt: 5 },
-    { id: "b", directory: "/p/two", updatedAt: 9, running: true }
+    { id: "b", directory: "/p/two", updatedAt: 9, running: true },
+    { id: "c", directory: null, updatedAt: 1 }
   ],
   sessionsContext: null,
   searchQuery: "",
@@ -244,21 +224,30 @@ const viewPicker = scope.createSessionPicker({
     getPickerSectionState: async () => viewState.pickerSectionsOpen,
     setPickerSectionState: async () => {}
   },
-  groupSessionsByProject: viewGroups,
+  groupSessionsByProject: scope.groupSessionsByDirectory,
   setTimeoutApi: () => 1,
   clearTimeoutApi: () => {}
 });
 
 const root = viewPicker.sessionsNode();
 const heads = findAll(root, (n) => n.tag === "button" && n.className === "picker-section-head");
-assert.equal(heads.length, 2, "one section head per group when not searching");
+assert.equal(heads.length, 3, "one section head per group when not searching");
 const isSectionLabel = (node) => typeof node.className === "string"
   && node.className.split(" ").includes("picker-section-label");
 const headFor = (label) => heads.find((head) => head.children
   .some((c) => isSectionLabel(c) && c.text === label));
 const oneHead = headFor("one");
 const twoHead = headFor("two");
-assert.ok(oneHead && twoHead, "both section heads render");
+const catchAllHead = heads[2];
+assert.ok(oneHead && twoHead, "both named section heads render");
+assert.equal(catchAllHead.children.find(isSectionLabel).text, "Unknown project",
+  "catch-all head falls back to the shared empty-directory label");
+assert.ok(!("title" in catchAllHead.attributes),
+  "catch-all head carries no title attribute");
+assert.equal(catchAllHead.attributes["aria-expanded"], "true",
+  "catch-all section starts open");
+assert.equal(catchAllHead.children.find((c) => c.className === "picker-section-chev").text, "▾");
+assert.equal(catchAllHead.children.find((c) => c.className === "picker-section-count").text, "1");
 assert.equal(oneHead.attributes["aria-expanded"], "false",
   "collapsed section reports aria-expanded=false");
 assert.equal(twoHead.attributes["aria-expanded"], "true",
@@ -276,12 +265,12 @@ for (const [head, directory] of [[oneHead, "/p/one"], [twoHead, "/p/two"]]) {
 assert.equal(oneHead.children.find((c) => c.className === "picker-section-chev").text, "▸");
 assert.equal(twoHead.children.find((c) => c.className === "picker-section-chev").text, "▾");
 
-assert.deepEqual(rowNames(root, findAll), ["b"],
-  "collapsed section contributes zero rows; open section renders its rows");
+assert.deepEqual(rowNames(root, findAll), ["b", "c"],
+  "collapsed section contributes zero rows; open and catch-all sections render their rows");
 const listNode = findAll(root, (n) => n.className === "list")[0];
 assert.deepEqual(listNode.children.map((c) => c.className),
-  ["picker-section-head", "picker-section-head", "session-row"],
-  "each open section renders its rows directly under its head");
+  ["picker-section-head", "session-row", "picker-section-head", "picker-section-head", "session-row"],
+  "rows follow their own head, collapsed heads have none, catch-all last");
 
 oneHead.click();
 assert.equal(viewState.pickerSectionsOpen["/p/one"], false,
@@ -291,13 +280,13 @@ const reopenedOne = findAll(reopened, (n) => n.className === "picker-section-hea
   .find((head) => head.children.some((c) => isSectionLabel(c) && c.text === "one"));
 assert.equal(reopenedOne.attributes["aria-expanded"], "true",
   "re-render reflects the flipped section");
-assert.deepEqual(rowNames(reopened, findAll), ["a", "b"],
-  "both sections render rows once open");
+assert.deepEqual(rowNames(reopened, findAll), ["b", "a", "c"],
+  "all sections render rows once open, running and newest first");
 const reopenedTwo = findAll(reopened, (n) => n.className === "picker-section-head")
   .find((head) => head.children.some((c) => isSectionLabel(c) && c.text === "two"));
 reopenedTwo.click();
 const recollapsed = viewPicker.sessionsNode();
-assert.deepEqual(rowNames(recollapsed, findAll), ["a"],
+assert.deepEqual(rowNames(recollapsed, findAll), ["a", "c"],
   "collapsing an open section removes its rows on re-render");
 
 viewState.searchQuery = "one";
