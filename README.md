@@ -7,6 +7,11 @@ its screenshot, context, and your note to a local chat.
 
 Current extension version **1.17.43**. [Install and troubleshoot](docs/install-guide.md)
 covers the bundled OpenCode plugin, loading the unpacked extension, and shortcuts.
+The coding agent drives Chrome through the required
+[Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp)
+server. Set it up before first use —
+[Set up Chrome DevTools MCP](docs/install-guide.md#set-up-chrome-devtools-mcp)
+has the steps.
 
 ## Workflow
 
@@ -54,5 +59,5 @@ OpenCode after plugin changes.
 - The rotating brain uses frames rendered from the
   [Innerscene CC0 brain model](https://www.innerscene.com/tools/library/3d-parts/brain-10d8f88f).
 - [Privacy policy](docs/privacy.html).
-- Optional [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp#getting-started)
-  lets your coding agent inspect Chrome, console logs, network requests, and performance traces.
+- Required [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp#getting-started)
+  gives your coding agent live Chrome inspection: console logs, network requests, and performance traces.

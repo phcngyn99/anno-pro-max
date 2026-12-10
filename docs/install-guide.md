@@ -22,6 +22,36 @@ Restart OpenCode and open a chat. In `chrome://extensions`, enable
 **Developer mode**, choose **Load unpacked**, and select the checkout containing
 `manifest.json`. Pin **Anno Pro Max**. Use **Reload** there after extension changes.
 
+## Set up Chrome DevTools MCP
+
+Anno Pro Max requires the
+[Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp)
+server: your coding agent uses it to open and inspect the live tab, read console
+output and network requests, and verify its changes. Set it up before first use.
+You need Node.js LTS, npm, and current stable Chrome.
+
+Add a local server named `chrome-devtools` to your OpenCode config
+(`~/.config/opencode/opencode.jsonc`):
+
+```jsonc
+{
+  "mcp": {
+    "chrome-devtools": {
+      "type": "local",
+      "command": ["npx", "-y", "chrome-devtools-mcp@latest"]
+    }
+  }
+}
+```
+
+Other agents use the equivalent entry from the project's
+[client configurations guide](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/client-configurations.md).
+The server starts Chrome automatically the first time the agent uses a tool that
+needs a running browser. Pass `--no-usage-statistics` to opt out of Google's
+usage statistics, and see the
+[configuration guide](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/configuration.md)
+for options such as `--headless` or attaching to an already-running Chrome.
+
 ## Pick and send
 
 | Action | Control |
@@ -75,6 +105,6 @@ done
 | Page still shows old content | Use **Reload page** after agent completion |
 
 OpenCode receives the note, page URL and title, target details, viewport, and
-images. See the [privacy policy](privacy.html). Optional
-[Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp#getting-started)
-adds live browser inspection to your agent.
+images. See the [privacy policy](privacy.html). The
+[Chrome DevTools MCP](#set-up-chrome-devtools-mcp) server set up above gives
+your agent live browser inspection.
