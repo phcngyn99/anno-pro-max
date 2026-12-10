@@ -30,8 +30,14 @@ server: your coding agent uses it to open and inspect the live tab, read console
 output and network requests, and verify its changes. Set it up before first use.
 You need Node.js LTS, npm, and current stable Chrome.
 
-Add a local server named `chrome-devtools` to your OpenCode config
-(`~/.config/opencode/opencode.jsonc`):
+Add a local server named `chrome-devtools` to OpenCode with the CLI:
+
+```sh
+opencode mcp add chrome-devtools --global -- npx -y chrome-devtools-mcp@latest
+```
+
+Verify with `opencode mcp list`; the server should report connected. The
+command writes this into your OpenCode config (`~/.config/opencode/opencode.jsonc`):
 
 ```jsonc
 {
