@@ -555,6 +555,20 @@ Newest last. Do not edit or delete entries; correct mistakes with a new entry.
 
 - Product name is **Anno Pro Max**. Repository, plugin install paths, package IDs, and protocol identifiers stay compatible.
 
+## 2026-12-17 — plugin provisioning wipe repair script
+
+- The Ashley plugin provisioning wiped the `opencode-annotate-repo` symlink and
+  swapped the `opencode.jsonc` entry to `"./plugin"` a third time (Dec 4, Dec 10,
+  Dec 17). Symptom is the extension's "No annotation server found" empty state.
+- `scripts/fix-plugin-link.sh` is idempotent self-repair: recreate the symlink,
+  replace a wrong `"./plugin"` entry or insert the entry into an existing plugins
+  array (Node text edit, JSONC comments preserved), then report whether a
+  39240–39260 listener is up and whether a restart is needed. Exits 1 when the
+  config has no plugins array.
+- The extension already auto-checks by scanning the port range at start; the
+  failure it reports is always the OpenCode side, which a Chrome extension
+  cannot repair. The script is the manual/auto repair path.
+
 ## Maintenance layout
 
 - The extension entry points stay in place. Background persistence loads through `background/persistence.js`, and the panel links `sidepanel.css`. Run `bash scripts/check.sh` for the complete suite.
